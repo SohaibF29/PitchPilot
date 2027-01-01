@@ -31,17 +31,25 @@ class PostgresCheckpointerManager:
             return self._checkpointer
 
         logger.info("Initializing AsyncPostgresSaver connection pool...")
-        # Create an async pool with autocommit=True (required for setup() schema creation)
+        # Create an async pool compatible with Supabase Transaction Pooler (PgBouncer):
+        # - autocommit=True is required for AsyncPostgresSaver.setup() schema creation
+        # - prepare_threshold=None disables server-side prepared statements (PgBouncer safe)
+        # - open=False + explicit await pool.open() avoids psycopg_pool async deprecation/startup errors
         self._pool = AsyncConnectionPool(
             conninfo=self._db_url,
-            min_size=2,
+            min_size=1,
             max_size=10,
-            kwargs={"autocommit": True},
+            open=False,
+            kwargs={
+                "autocommit": True,
+                "prepare_threshold": None,
+            },
         )
-        
+        await self._pool.open()
+
         # Instantiate checkpointer with pool
         self._checkpointer = AsyncPostgresSaver(self._pool)
-        
+
         # Setup tables (idempotent setup check)
         await self._checkpointer.setup()
         logger.info("AsyncPostgresSaver initialized and setup successfully.")

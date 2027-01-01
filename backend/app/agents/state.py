@@ -34,6 +34,8 @@ class BoardroomState(TypedDict):
     current_agent: str
     iteration_count: Annotated[int, operator.add]
     execution_log: Annotated[list[dict[str, Any]], operator.add]
+    stop_reason: str
+    rubric_history: Annotated[list[dict[str, Any]], operator.add]
 
     # Metrics
     total_tokens: Annotated[int, operator.add]

@@ -60,22 +60,27 @@ class ReportService:
         if not meeting.is_complete():
             raise InvalidRequestException("Cannot generate report for incomplete boardroom meeting.")
 
-        # Check if report already exists
+        # Check if report already exists AND its PDF file is still present on disk
         existing_report = await self._report_repo.get_by_meeting_id(meeting_id)
         if existing_report and existing_report.pdf_url:
-            return existing_report
-
-
+            existing_filename = os.path.basename(existing_report.pdf_url)
+            existing_filepath = os.path.join(os.getcwd(), "public", "reports", existing_filename)
+            if os.path.exists(existing_filepath):
+                return existing_report
 
         # 2. Map agent outputs to report sections
         sections = {}
         for section in REPORT_SECTIONS:
             sections[section] = self._resolve_section_content(meeting, section)
 
-        report = Report(
-            meeting_id=meeting_id,
-            sections=sections,
-        )
+        if existing_report:
+            report = existing_report
+            report.sections = sections
+        else:
+            report = Report(
+                meeting_id=meeting_id,
+                sections=sections,
+            )
 
         # 3. Render HTML template using Jinja2
         try:
@@ -124,11 +129,13 @@ class ReportService:
 
     def _format_content(self, content: str) -> str:
         """Parse markdown string content and format it to HTML for PDF generation."""
-        import markdown
+        import html
         try:
-            return markdown.markdown(content)
-        except Exception:
-            return content.replace("\n", "<br/>")
+            import markdown
+            return markdown.markdown(content or "", extensions=["tables", "fenced_code"])
+        except Exception as e:
+            logger.warning("Markdown conversion failed, falling back to plain HTML: %s", e)
+            return html.escape(content or "").replace("\n", "<br/>")
 
     def _resolve_section_content(self, meeting: Any, section: str) -> str:
         """Map generic report sections to specific agent output sections."""

@@ -76,6 +76,7 @@ class MeetingRepository(IMeetingRepository):
             model.title = meeting.title
             model.pitch_text = meeting.pitch_text
             model.status = meeting.status
+            model.thread_id = meeting.thread_id
             model.agent_outputs = meeting.agent_outputs_dict()
             model.transcript = meeting.transcript_list()
             model.metrics = meeting.metrics.to_dict()

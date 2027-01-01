@@ -32,20 +32,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # 1. Setup structured logging
     setup_logging(log_level=settings.log_level, json_format=settings.is_production)
     
-    # 2. Setup LangGraph Postgres Checkpointer
+    # 2. Setup LangGraph Postgres Checkpointer (fallback to in-memory saver if DB pool fails)
     checkpointer_manager = PostgresCheckpointerManager(settings.database_url_psycopg)
     try:
         # Build connections and execute checkpointer DDLs
         checkpointer = await checkpointer_manager.initialize()
         app.state.checkpointer = checkpointer
     except Exception as e:
-        # Fallback to in-memory/none checkpointing on local dev if DB connection fails
-        # This keeps the backend server alive for testing even without a running database!
         import logging
+        from langgraph.checkpoint.memory import MemorySaver
+
         logging.getLogger(__name__).warning(
-            "Failed to connect database checkpointer, compiling graph without persistence: %s", e
+            "Failed to connect database checkpointer, falling back to MemorySaver: %s", e
         )
-        app.state.checkpointer = None
+        app.state.checkpointer = MemorySaver()
 
     yield
 

@@ -78,9 +78,15 @@ async def run_boardroom_execution(
                 "model_name": "gpt-4o",
                 "execution_log": [],
                 "node_latencies": [],
+                "stop_reason": "",
+                "rubric_history": [],
             }
     
             config = {"configurable": {"thread_id": meeting.thread_id}}
+            if checkpointer is None:
+                from langgraph.checkpoint.memory import MemorySaver
+                logger.warning("No checkpointer provided; using ephemeral MemorySaver for meeting %s", meeting_id)
+                checkpointer = MemorySaver()
             graph = create_boardroom_graph(checkpointer)
     
             state_wrapper = await graph.aget_state(config)
@@ -157,7 +163,8 @@ async def run_boardroom_execution(
                     elif node_name == "technical_architect":
                         next_node = "moderator_review"
                     elif node_name == "moderator_review":
-                        if "DECISION: REVISE" in agent_output.upper():
+                        from app.agents.stopping import StopReason
+                        if node_output.get("stop_reason") == StopReason.CONTINUE_REVISION:
                             next_node = "market_analyst"
     
                     if next_node:
@@ -311,7 +318,14 @@ async def meeting_websocket(websocket: WebSocket, meeting_id: str, token: str | 
                             meeting.thread_id = new_thread_id
                             meeting.agent_outputs = {}
                             meeting.transcript = []
+                            meeting.completed_at = None
                             if meeting.metrics:
+                                meeting.metrics.total_tokens = 0
+                                meeting.metrics.prompt_tokens = 0
+                                meeting.metrics.completion_tokens = 0
+                                meeting.metrics.total_latency_ms = 0.0
+                                meeting.metrics.estimated_cost = 0.0
+                                meeting.metrics.total_retries = 0
                                 meeting.metrics.agents_completed = 0
                             await meeting_repo.save(meeting)
                             await meeting_repo._session.commit()
@@ -333,11 +347,18 @@ async def meeting_websocket(websocket: WebSocket, meeting_id: str, token: str | 
                         )
                     except Exception as e:
                         logger.error(f"Error during restart: {e}")
+                        await websocket.send_json({
+                            "type": WSEventType.MEETING_ERROR,
+                            "error": f"Failed to restart boardroom: {e}",
+                        })
                 elif event.get("action") == "interrupt":
                     feedback = event.get("feedback", "")
                     m_uuid = UUID(meeting_id)
                     meeting = await meeting_repo.get_by_id(m_uuid)
                     if meeting:
+                        if checkpointer is None:
+                            from langgraph.checkpoint.memory import MemorySaver
+                            checkpointer = MemorySaver()
                         config = {"configurable": {"thread_id": meeting.thread_id}}
                         graph = create_boardroom_graph(checkpointer)
                         

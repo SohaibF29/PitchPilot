@@ -39,6 +39,7 @@ dependencies = [
     # PDF Generation
     "weasyprint>=62.0",
     "Jinja2>=3.1.4",
+    "markdown>=3.6",
 
     # Security & Encryption
     "cryptography>=43.0.0",

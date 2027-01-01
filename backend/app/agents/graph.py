@@ -45,14 +45,10 @@ def create_boardroom_graph(checkpointer: BaseCheckpointSaver | None = None) -> A
     workflow.add_edge("technical_architect", "moderator_review")
 
     def review_condition(state: BoardroomState) -> str:
-        iters = state.get("iteration_count", 0)
-        if iters >= 2:
-            return END
-        
-        review = state.get("moderator_review", "")
-        if "DECISION: REVISE" in review.upper():
-            return "market_analyst"
-        return END
+        from app.agents.stopping import should_continue_boardroom
+
+        decision = should_continue_boardroom(state)
+        return "market_analyst" if decision == "market_analyst" else END
 
     workflow.add_conditional_edges(
         "moderator_review",
