@@ -13,9 +13,12 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({
   currentNode,
   retryCount,
 }) => {
+  const agentsTotal = Math.max(metrics.agents_total || 0, 6);
+  const agentsCompleted = Math.min(metrics.agents_completed || 0, agentsTotal);
+
   const getProgressPercent = () => {
-    if (metrics.agents_total === 0) return 0;
-    return (metrics.agents_completed / metrics.agents_total) * 100;
+    if (agentsTotal === 0) return 0;
+    return Math.min(100, (agentsCompleted / agentsTotal) * 100);
   };
 
   const formatNodeName = (node: string | null) => {
@@ -56,7 +59,7 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({
       <div className="space-y-2">
         <div className="flex justify-between text-xs font-semibold">
           <span className="text-slate-500 dark:text-slate-400">Boardroom Consensus</span>
-          <span className="text-indigo-600 dark:text-indigo-400">{metrics.agents_completed}/{metrics.agents_total} Complete</span>
+          <span className="text-indigo-600 dark:text-indigo-400">{agentsCompleted}/{agentsTotal} Complete</span>
         </div>
         <div className="w-full bg-slate-200/60 dark:bg-gray-900/60 rounded-full h-2 overflow-hidden border border-slate-300/20 dark:border-gray-800/20">
           <div

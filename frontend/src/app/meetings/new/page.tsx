@@ -125,6 +125,7 @@ function MeetingDashboardContent() {
     meeting,
     activeNode,
     completedNodes,
+    rerunningNodes,
     transcript,
     agentOutputs,
     agentActivities,
@@ -355,6 +356,7 @@ function MeetingDashboardContent() {
       <AgentGrid
         activeAgent={activeNode}
         completedAgents={completedNodes}
+        rerunningAgents={rerunningNodes}
         selectedAgent={selectedAgent}
         onSelectAgent={setSelectedAgent}
       />
@@ -505,8 +507,8 @@ function MeetingDashboardContent() {
         {/* ── Right panel: Metrics + Steering ── */}
         <div className="space-y-5 flex flex-col">
           <MetricsPanel
-            metrics={
-              meeting?.metrics || {
+            metrics={{
+              ...(meeting?.metrics || {
                 total_tokens: 0,
                 prompt_tokens: 0,
                 completion_tokens: 0,
@@ -514,10 +516,17 @@ function MeetingDashboardContent() {
                 estimated_cost: 0.0,
                 total_retries: 0,
                 model: 'gpt-4o',
-                agents_completed: completedNodes.length,
+                agents_completed: 0,
                 agents_total: 6,
-              }
-            }
+              }),
+              agents_total: Math.max(meeting?.metrics?.agents_total || 6, 6),
+              agents_completed: isExecuting
+                ? completedNodes.filter((a) => !rerunningNodes.includes(a)).length
+                : Math.min(
+                    Math.max(meeting?.metrics?.agents_completed || 0, completedNodes.length),
+                    6
+                  ),
+            }}
             currentNode={activeNode}
             retryCount={0}
           />

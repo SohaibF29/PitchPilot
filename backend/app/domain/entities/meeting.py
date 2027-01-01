@@ -72,7 +72,7 @@ class MeetingMetrics:
     total_retries: int = 0
     model: str = "gpt-4o"
     agents_completed: int = 0
-    agents_total: int = 5
+    agents_total: int = 6
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization."""

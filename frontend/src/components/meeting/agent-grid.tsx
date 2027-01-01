@@ -22,6 +22,7 @@ const AGENTS: Agent[] = [
 interface AgentGridProps {
   activeAgent: string | null;
   completedAgents: string[];
+  rerunningAgents?: string[];
   selectedAgent: string | null;
   onSelectAgent: (agentKey: string | null) => void;
 }
@@ -29,6 +30,7 @@ interface AgentGridProps {
 export const AgentGrid: React.FC<AgentGridProps> = ({
   activeAgent,
   completedAgents,
+  rerunningAgents = [],
   selectedAgent,
   onSelectAgent,
 }) => {
@@ -36,14 +38,23 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
       {AGENTS.map((agent) => {
         const isActive = activeAgent === agent.key;
-        const isCompleted = completedAgents.includes(agent.key);
+        const isRerunning = rerunningAgents.includes(agent.key);
+        const isCompleted = completedAgents.includes(agent.key) && !isActive && !isRerunning;
         const isSelected = selectedAgent === agent.key;
-        const isClickable = isCompleted || isActive;
+        const isClickable = isCompleted || isActive || isRerunning;
 
         let statusText = 'Idle';
         let ringColor = 'border-gray-200 dark:border-gray-700/30';
-        if (isActive) { statusText = 'Analyzing…'; ringColor = 'border-[#6366f1]'; }
-        else if (isCompleted) { statusText = 'Complete'; ringColor = 'border-[#10b981]'; }
+        if (isActive) {
+          statusText = isRerunning ? 'Re-analyzing…' : 'Analyzing…';
+          ringColor = 'border-[#6366f1]';
+        } else if (isRerunning) {
+          statusText = 'Queued Rerun';
+          ringColor = 'border-[#f59e0b] border-dashed';
+        } else if (isCompleted) {
+          statusText = 'Complete';
+          ringColor = 'border-[#10b981]';
+        }
 
         return (
           <motion.div
@@ -68,7 +79,7 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
               />
             )}
 
-            {/* Completed check mark */}
+            {/* Completed check mark (hidden when active or queued to rerun) */}
             {isCompleted && (
               <motion.div
                 initial={{ scale: 0 }}
@@ -102,6 +113,8 @@ export const AgentGrid: React.FC<AgentGridProps> = ({
               <span className={`px-2 py-0.5 rounded-full text-xxs font-semibold tracking-wide ${
                 isActive
                   ? 'bg-[#6366f1]/20 text-[#6366f1] animate-pulse'
+                  : isRerunning
+                  ? 'bg-[#f59e0b]/15 text-[#f59e0b]'
                   : isCompleted
                   ? 'bg-[#10b981]/15 text-[#10b981]'
                   : 'bg-slate-200/50 dark:bg-gray-800/40 text-slate-500 dark:text-slate-400'

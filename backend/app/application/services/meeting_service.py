@@ -258,6 +258,7 @@ Pitch: {pitch}""",
             total_latency_ms=total_latency,
             estimated_cost=estimated_cost,
             agents_completed=len(AGENT_EXECUTION_ORDER),
+            agents_total=len(AGENT_EXECUTION_ORDER),
         )
 
         # Populate meeting transcript with structured summaries

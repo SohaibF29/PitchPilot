@@ -135,7 +135,7 @@ class MeetingRepository(IMeetingRepository):
                 total_retries=model.metrics.get("total_retries", 0),
                 model=model.metrics.get("model", "gpt-4o"),
                 agents_completed=model.metrics.get("agents_completed", 0),
-                agents_total=model.metrics.get("agents_total", 5),
+                agents_total=max(model.metrics.get("agents_total", 6), 6),
             )
 
         return Meeting(

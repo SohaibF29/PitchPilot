@@ -7,6 +7,7 @@ export function useMeeting(meetingId?: string) {
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [activeNode, setActiveNode] = useState<string | null>(null);
   const [completedNodes, setCompletedNodes] = useState<string[]>([]);
+  const [rerunningNodes, setRerunningNodes] = useState<string[]>([]);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
   const [agentOutputs, setAgentOutputs] = useState<Record<string, string>>({});
   const [agentActivities, setAgentActivities] = useState<Record<string, string>>({});
@@ -57,9 +58,19 @@ export function useMeeting(meetingId?: string) {
           // WS handshake confirmed – nothing extra needed
           break;
 
+        case 'iteration.started': {
+          const rerunAgents: string[] = Array.isArray(event.agents)
+            ? event.agents
+            : ['market_analyst', 'product_manager', 'finance_advisor', 'technical_architect', 'moderator_review'];
+          setCompletedNodes((prev) => prev.filter((a) => !rerunAgents.includes(a)));
+          setRerunningNodes(rerunAgents);
+          break;
+        }
+
         case 'agent.started':
           setActiveNode(event.agent);
           setStreamingNode(event.agent);
+          setCompletedNodes((prev) => prev.filter((a) => a !== event.agent));
           break;
 
         case 'agent.completed':
@@ -79,6 +90,7 @@ export function useMeeting(meetingId?: string) {
 
           setAgentOutputs((prev) => ({ ...prev, [event.agent]: event.content }));
           setCompletedNodes((prev) => [...new Set([...prev, event.agent])]);
+          setRerunningNodes((prev) => prev.filter((a) => a !== event.agent));
           setStreamingNode(null);
           setActiveNode(null);
           setAgentActivities((prev) => {
@@ -103,6 +115,7 @@ export function useMeeting(meetingId?: string) {
           setIsExecuting(false);
           setActiveNode(null);
           setStreamingNode(null);
+          setRerunningNodes([]);
           setMeeting((prev) =>
             prev ? { ...prev, status: 'completed', metrics: event.metrics } : prev
           );
@@ -124,6 +137,7 @@ export function useMeeting(meetingId?: string) {
           setTranscript([]);
           setAgentOutputs({});
           setCompletedNodes([]);
+          setRerunningNodes([]);
           setMeeting((prev) =>
             prev ? { ...prev, status: 'in_progress', agent_outputs: {}, transcript: [] } : prev
           );
@@ -190,6 +204,7 @@ export function useMeeting(meetingId?: string) {
     meeting,
     activeNode,
     completedNodes,
+    rerunningNodes,
     transcript,
     agentOutputs,
     agentActivities,

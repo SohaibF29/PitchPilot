@@ -166,6 +166,18 @@ async def run_boardroom_execution(
                         from app.agents.stopping import StopReason
                         if node_output.get("stop_reason") == StopReason.CONTINUE_REVISION:
                             next_node = "market_analyst"
+                            rerun_agents = [
+                                "market_analyst",
+                                "product_manager",
+                                "finance_advisor",
+                                "technical_architect",
+                                "moderator_review",
+                            ]
+                            await websocket.send_json({
+                                "type": "iteration.started",
+                                "iteration": int(node_output.get("iteration_count", 1) or 1) + 1,
+                                "agents": rerun_agents,
+                            })
     
                     if next_node:
                         await websocket.send_json({
